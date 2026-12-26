@@ -24,10 +24,10 @@ const body = `
 <main>
 
 <section class="hero" id="top">
-  <picture><source media="(max-aspect-ratio:4/5)" type="image/avif" srcset="assets/img/hero-m.avif"><source media="(max-aspect-ratio:4/5)" srcset="assets/img/hero-m.webp"><source media="(max-aspect-ratio:33/20)" type="image/avif" srcset="assets/img/hero-t.avif"><source media="(max-aspect-ratio:33/20)" srcset="assets/img/hero-t.webp"><source type="image/avif" srcset="assets/img/hero-d.avif"><img src="assets/img/hero-d.webp" width="1920" height="1080" alt="Парень стоит в полный рост на спине скачущей рыжей лошади, за лесом стоят огромные слова «В полный рост»" fetchpriority="high"></picture>
-  <video data-hero muted loop playsinline disablepictureinpicture aria-hidden="true" tabindex="-1"></video>
+  <picture><source media="(max-aspect-ratio:4/5)" type="image/avif" srcset="assets/img/hero-m.avif"><source media="(max-aspect-ratio:4/5)" srcset="assets/img/hero-m.webp"><source type="image/avif" srcset="assets/img/hero-d.avif"><img src="assets/img/hero-d.webp" width="2000" height="1066" alt="Девочка стоит в полный рост на спине белой лошади и машет рукой, тренер ведёт лошадь по плацу" fetchpriority="high"></picture>
+  <canvas data-hero aria-hidden="true"></canvas>
   <div class="hero-t">
-    <h1 class="sr">В полный рост. Школа джигитовки и верховой езды «Юность» в Перми</h1>
+    <h1 class="sr">В полный рост<span>. Школа джигитовки и верховой езды «Юность» в Перми</span></h1>
     <p>${ty('Детская школа джигитовки и верховой езды в Перми. Сначала учат чистить и седлать, потом ездить, потом стоять.')}</p>
     <div class="row">${call()}<a class="btn ghost" href="#price">Сколько стоит</a></div>
   </div>
@@ -36,30 +36,35 @@ const body = `
 <section class="chrono" id="chrono" data-chrono aria-label="Стойка на скаку по кадрам">
   <div class="ch-in">
     <canvas aria-hidden="true"></canvas>
-    <img class="ch-still" src="assets/img/chrono-still.webp" width="2400" height="1349" alt="Один и тот же всадник в одиннадцати положениях: сидит, приседает, поднимается и стоит на скаку" loading="lazy" decoding="async">
+    <div class="ch-p" role="img" aria-label="Один и тот же всадник пять раз: сидит, приседает, поднимается и стоит в полный рост на скаку">${C.p.map((p, i) => `<img src="assets/img/ch/p${i + 1}.webp" width="${p[0]}" height="${p[1]}" style="--w:${p[2]}" alt="" loading="lazy" decoding="async">`).join('')}</div>
     <div class="ch-t">
       <h2 class="rise"><span>Пять секунд,</span> <span>к${N}которым</span> <span>готовятся долго</span></h2>
       <ol>${D.steps.map(s => `<li><h3 class="rise"><span>${s.t}</span></h3><p>${ty(s.d)}</p></li>`).join('')}</ol>
-      <p class="ch-end rise"><span>Вот и${N}все пять секунд</span></p>
+      <p class="ch-end rise"><span>Вот и${N}все</span> <span>пять секунд</span></p>
     </div>
   </div>
 </section>
 
 <section class="tricks" id="tricks" data-tricks>
-  <div class="tr-v" aria-hidden="true">${D.tricks.map((t, i) => `<div class="tr-f${i ? '' : ' on'}" data-v="${t.v}"${lq('tr-' + t.v)}><picture><source media="(max-width:819px)" srcset="assets/img/tr-${t.v}-m.webp"><img src="assets/img/tr-${t.v}.webp" width="1920" height="1080" alt="" loading="lazy" decoding="async"></picture></div>`).join('')}</div>
+  <div class="tr-v" aria-hidden="true">${D.tricks.map((t, i) => `<picture class="tr-f${i ? '' : ' on'}"><source media="(max-aspect-ratio:1/1)" ${i ? 'data-' : ''}srcset="assets/img/tr-${t.v}-m.webp"><img ${i ? 'data-' : ''}src="assets/img/tr-${t.v}.webp" width="1920" height="914" alt="" loading="lazy" decoding="async"></picture>`).join('')}<canvas></canvas></div>
   <div class="tr-t">
     <h2 class="sr">Что ещё умеют на скаку</h2>
-    <div class="tr-l" role="tablist" aria-label="Трюки" aria-orientation="vertical">${D.tricks.map((t, i) => `<button type="button" role="tab" id="tr-${t.v}" aria-controls="tr-d" aria-selected="${!i}" tabindex="${i ? -1 : 0}" data-i="${i}" data-d="${ty(t.d)}"><span>${t.t}</span></button>`).join('')}</div>
+    <div class="tr-l" role="tablist" aria-label="Трюки" aria-orientation="vertical">${D.tricks.map((t, i) => `<button type="button" role="tab" id="tr-${t.v}" aria-controls="tr-d" aria-selected="${!i}" tabindex="${i ? -1 : 0}" data-v="${t.v}" data-d="${ty(t.d)}"><span>${t.t}</span></button>`).join('')}</div>
     <p class="tr-d" id="tr-d" role="tabpanel" aria-live="off">${ty(D.tricks[0].d)}</p>
-    <button class="tr-p" type="button" data-pause aria-pressed="false">Остановить видео</button>
+    <button class="tr-p" type="button" data-pause aria-pressed="false">Остановить показ</button>
   </div>
 </section>
 
-<section class="first" id="first">
-  <video data-lazy="night" muted loop playsinline preload="none" aria-label="Вечерняя тренировка: белая лошадь идёт по кругу на корде, тренер в центре" poster="assets/img/night.webp"></video>
+<section class="clips" id="clips">
+  <h2 class="rise"><span>То же самое</span> <span>в${N}движении</span></h2>
+  <div class="cl" tabindex="0" role="region" aria-label="Короткие ролики с трюками">${D.clips.map(([v, t, a]) => `<figure><video data-lazy="t-${v}" muted loop playsinline disablepictureinpicture preload="none" width="960" height="692" poster="assets/img/t-${v}.webp" aria-label="${ty(a)}"></video><figcaption>${ty(t)}</figcaption></figure>`).join('')}</div>
+</section>
+
+<section class="first" id="first" data-first>
+  <picture><source media="(max-aspect-ratio:1/1)" srcset="assets/img/tr-rys-m.webp"><img src="assets/img/tr-rys.webp" width="1920" height="920" alt="Всадница в шлеме скачет по песку на тёмной лошади, вечернее солнце" loading="lazy" decoding="async"></picture><canvas aria-hidden="true"></canvas>
   <div class="first-t">
-    <h2 class="rise"><span>Первый раз</span> <span>на корде</span></h2>
-    <p>${ty('Тренер держит лошадь на длинной верёвке и ведёт её по кругу. От вас нужно только сидеть ровно.')}</p>
+    <h2 class="rise"><span>Сначала на${N}корде,</span> <span>потом сами</span></h2>
+    <p>${ty('На корде тренер держит лошадь на длинной верёвке и ведёт её по кругу. От вас нужно только сидеть ровно.')}</p>
   </div>
 </section>
 
@@ -102,9 +107,9 @@ const body = `
 </section>
 
 <section class="yard" id="yard" data-yard>
-  <div class="yd" tabindex="0" role="region" aria-label="Панорама плаца, её можно двигать"><div class="yd-in"><img src="assets/img/yard.webp" srcset="assets/img/yard-m.webp 1773w, assets/img/yard.webp 2859w" sizes="(max-width:800px) 230vh, 2859px" width="2859" height="720" alt="Круговая панорама плаца осенью: конюшня с балконом, золотые берёзы, всадники на песке" loading="lazy" decoding="async" draggable="false">
+  <div class="yd" tabindex="0" role="region" aria-label="Двор школы сверху, картинку можно двигать"><div class="yd-in"><img src="assets/img/yard.webp" srcset="assets/img/yard-m.webp 1700w, assets/img/yard.webp 2800w" sizes="(max-width:800px) 96vh, max(135vw, 1500px)" width="2800" height="1867" alt="Двор школы сверху: всадники с флагами на плацу, бревенчатая конюшня с резным балконом" loading="lazy" decoding="async" draggable="false">
     ${D.spots.map((s, i) => `<button type="button" class="spot" style="--x:${s.x};--y:${s.y}" data-s="${i}" aria-expanded="false" aria-controls="yd-c"><i aria-hidden="true"></i><span>${s.t}</span></button>`).join('')}</div></div>
-  <div class="yd-t"><h2 class="rise"><span>Осмотритесь</span></h2><p>${ty('Вы стоите посреди плаца. Потяните картинку в сторону.')}</p></div>
+  <div class="yd-t"><h2 class="rise"><span>Осмотритесь</span></h2><p>${ty('Весь двор сверху. Потяните картинку и загляните в углы.')}</p></div>
   <div class="yd-c" id="yd-c" hidden>${D.spots.map((s, i) => `<figure data-c="${i}" hidden>${img(s.img, s.alt, '360px')}<figcaption><h3>${s.t}</h3><p>${ty(s.d)}</p></figcaption></figure>`).join('')}<button type="button" class="x">Закрыть</button></div>
   <p class="yd-more">${ty('А ещё здесь терем, «Катюша», землянка, чайная изба, зверинец и зал боевых искусств. Экскурсия 300 ₽ с человека для группы от 20 человек.')}</p>
 </section>
@@ -145,7 +150,7 @@ const body = `
 <dialog class="lb" data-lb aria-label="Фотография"><figure><img alt=""><figcaption></figcaption></figure><div class="lb-b"><button type="button" data-prev>Назад</button><button type="button" data-next>Дальше</button><button type="button" data-close>Закрыть</button></div></dialog>`;
 
 const ld = { '@context': 'https://schema.org', '@type': 'SportsActivityLocation', name: 'Детская спортивная школа «Юность»', url, image: url + 'assets/img/og.jpg', telephone: D.TEL, priceRange: 'от 950 ₽', address: { '@type': 'PostalAddress', addressLocality: 'Пермь', streetAddress: '2-я Логовая, 33', addressCountry: 'RU' }, geo: { '@type': 'GeoCoordinates', latitude: 58.083398, longitude: 56.370342 }, sameAs: [D.VK, D.MAX] };
-const VER = Object.fromEntries(['chrono', 'sand', 'depth'].map(n => [n, hash(`js/${n}.js`)]));
+const VER = Object.fromEntries(['chrono', 'sand', 'depth', 'plan'].map(n => [n, hash(`js/${n}.js`)]));
 const html = `<!doctype html>
 <html lang="ru" class="static">
 <head>
@@ -155,7 +160,7 @@ const html = `<!doctype html>
 <link rel="canonical" href="${url}"><link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml"><link rel="icon" href="assets/img/favicon.png" sizes="96x96"><link rel="apple-touch-icon" href="assets/img/touch.png">
 <meta property="og:type" content="website"><meta property="og:locale" content="ru_RU"><meta property="og:title" content="${title}"><meta property="og:description" content="${desc}"><meta property="og:url" content="${url}"><meta property="og:image" content="${url}assets/img/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="preload" as="font" type="font/woff2" href="assets/fonts/golos.woff2" crossorigin><link rel="preload" as="font" type="font/woff2" href="assets/fonts/rost.woff2" crossorigin>
-<script>document.documentElement.className="js";window.VER=${JSON.stringify(VER)};window.CH=${JSON.stringify(C)};window.PRICE=${JSON.stringify(D.price)};window.THANKS=${JSON.stringify(D.thanks.map(t => [ty(t.q.replace(/\.$/, '')), ty(t.a)]))}</script>
+<script>document.documentElement.className="js";window.VER=${JSON.stringify(VER)};window.CH=${JSON.stringify({ f: C.f, m: C.m })};window.SC=${rd('src/scenes.json')};window.PRICE=${JSON.stringify(D.price)};window.THANKS=${JSON.stringify(D.thanks.map(t => [ty(t.q.replace(/\.$/, '')), ty(t.a)]))}</script>
 <link rel="stylesheet" href="${h('css/site.css')}">
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
 </head>

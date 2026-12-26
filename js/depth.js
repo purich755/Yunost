@@ -5,7 +5,7 @@ void main(){
   vec2 uv=uR.xy+v*uR.zw,q=uv;float d=0.;
   // сдвиг пикселя зависит от того, как далеко он от камеры
   for(int i=0;i<5;i++){d=texture2D(uD,q).r;q=uv-uM*(d-.42)*uR.zw;}
-  vec3 c=texture2D(uI,clamp(q,.001,.999)).rgb;d=texture2D(uD,q).r;
+  q=clamp(q,.001,.999);vec2 px=uR.zw/uS;vec3 c=texture2D(uI,q,-.8).rgb;vec3 b=texture2D(uI,q+vec2(px.x,0.),-.8).rgb+texture2D(uI,q-vec2(px.x,0.),-.8).rgb+texture2D(uI,q+vec2(0.,px.y),-.8).rgb+texture2D(uI,q-vec2(0.,px.y),-.8).rgb;c=clamp(c+(c-b*.25)*.5,0.,1.);d=texture2D(uD,q).r;
   float asp=uS.x/uS.y;vec2 p=vec2(v.x*asp,v.y);
   if(uK<.5){ // снег
     c=mix(c,vec3(.80,.84,.90),(1.-d)*(1.-d)*.26);float a=0.;
