@@ -8,6 +8,8 @@ float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+17.7;
 float lum(vec3 c){return dot(c,vec3(.3,.59,.11));}
 `;
   // не больше одной текстуры за кадр на всю страницу
+  /* картинки сцен качаются один раз и ждут своего часа в памяти */
+  const blobs = new Map(), grab = (url, low) => { let p = blobs.get(url); if (!p) { p = fetch(url, low ? { priority: 'low' } : {}).then(r => { if (!r.ok) throw new Error(url); return r.blob(); }); p.catch(() => blobs.delete(url)); blobs.set(url, p); } return p; };
   let queue = Promise.resolve(); const frame = () => new Promise(k => { const t = setTimeout(k, 60); requestAnimationFrame(() => { clearTimeout(t); k(); }); });
   class S {
     constructor(cv, alpha) {
@@ -30,7 +32,7 @@ float lum(vec3 c){return dot(c,vec3(.3,.59,.11));}
     u(n, ...a) { this.gl[`uniform${a.length}f`](this.loc(n), ...a); return this; }
     v4(n, arr) { this.gl.uniform4fv(this.loc(n), arr); return this; }
     t(n, tx) { const gl = this.gl; gl.activeTexture(gl.TEXTURE0 + this.unit); gl.bindTexture(gl.TEXTURE_2D, tx.t); gl.uniform1i(this.loc(n), this.unit++); return this; }
-    async load(url, o = {}) { const r = await fetch(url); if (!r.ok) throw new Error(url); const bm = await createImageBitmap(await r.blob(), { premultiplyAlpha: 'premultiply' }); await this.ready(); const turn = queue; let done; queue = new Promise(k => done = k); await turn; await frame(); try { return this.tex(bm, o); } finally { done(); } }
+    async load(url, o = {}) { const bm = await createImageBitmap(await grab(url), { premultiplyAlpha: 'premultiply' }); await this.ready(); const turn = queue; let done; queue = new Promise(k => done = k); await turn; await frame(); try { return this.tex(bm, o); } finally { done(); } }
     tex(bm, { repeat, w, h } = {}) {
       const gl = this.gl, t = gl.createTexture(), c = repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE; gl.bindTexture(gl.TEXTURE_2D, t);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, c); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, c); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -44,5 +46,5 @@ float lum(vec3 c){return dot(c,vec3(.3,.59,.11));}
   }
   // прямоугольник картинки, который виден при object-fit: cover
   const cover = (W, H, w, h, fx = .5, fy = .5) => { const s = Math.max(W / w, H / h), a = W / (w * s), b = H / (h * s); return [(1 - a) * fx, (1 - b) * fy, a, b]; };
-  return { S, cover };
+  return { S, cover, grab };
 })();

@@ -83,7 +83,7 @@ h3{font:620 var(--h2)/1.02 Rost,RostFb,Georgia,serif;letter-spacing:-.004em}
 .tricks{height:100vh;height:100svh;min-height:600px;overflow:hidden;background:#14121b;isolation:isolate}
 .tr-v,.tr-f,.tr-v canvas{position:absolute;inset:0;width:100%;height:100%}
 .tr-f{opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s}.tr-f.on{opacity:1;visibility:visible;transition:opacity .5s;z-index:1}
-.tr-f img{width:100%;height:100%;object-fit:cover;object-position:70% 50%}.tr-v canvas{z-index:2;opacity:0;transition:opacity .4s}.tr-v canvas.on{opacity:1}
+.tr-f.over{opacity:1;visibility:visible;transition:opacity .35s;z-index:3}.tr-f img{width:100%;height:100%;object-fit:cover;object-position:70% 50%}.tr-v canvas{z-index:2;opacity:0;transition:opacity .4s}.tr-v canvas.on{opacity:1}
 .tricks::after{content:"";position:absolute;inset:0;z-index:2;background:linear-gradient(90deg,#14121b 4%,rgba(20,18,27,.93) 22%,rgba(20,18,27,.66) 36%,rgba(20,18,27,.2) 50%,rgba(20,18,27,0) 60%);pointer-events:none}
 .tr-t{position:absolute;z-index:3;left:var(--pad);bottom:clamp(28px,6vh,72px);width:min(46vw,620px)}
 .tr-l{display:grid;justify-items:start}
