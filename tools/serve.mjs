@@ -8,7 +8,7 @@ http.createServer((req, res) => {
   const file = path.join(ROOT, p);
   if (!file.startsWith(ROOT) || /[\\/](raw|node_modules|tools|work)[\\/]/.test(file) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end('404'); }
   const type = MIME[path.extname(file)] || 'application/octet-stream';
-  const rg = /bytes=(\d+)-(\d*)/.exec(req.headers.range || ''); if (rg) { const n = fs.statSync(file).size, a = +rg[1], b = rg[2] ? +rg[2] : n - 1; res.writeHead(206, { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${a}-${b}/${n}`, 'Content-Length': b - a + 1 }); return fs.createReadStream(file, { start: a, end: b }).pipe(res); }
+  const rg = /bytes=(\d+)-(\d*)/.exec(req.headers.range || ''); if (rg) { const n = fs.statSync(file).size, a = +rg[1], b = rg[2] ? Math.min(+rg[2], n - 1) : n - 1; res.writeHead(206, { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${a}-${b}/${n}`, 'Content-Length': b - a + 1 }); return fs.createReadStream(file, { start: a, end: b }).pipe(res); }
   const gz = /text|javascript|json|svg/.test(type) && /gzip/.test(req.headers['accept-encoding'] || '');
   res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache', ...(gz ? { 'Content-Encoding': 'gzip' } : {}) });
   (gz ? fs.createReadStream(file).pipe(zlib.createGzip()) : fs.createReadStream(file)).pipe(res);

@@ -15,10 +15,18 @@
   const av1 = (() => { const v = document.createElement('video'); return !!v.canPlayType && v.canPlayType('video/mp4; codecs="av01.0.09M.10"') === 'probably' && !/iPhone|iPad/.test(navigator.userAgent); })();
   const src = (v, n) => { if (v.dataset.n === n) return; v.dataset.n = n; v.src = VID + n + (av1 ? '.av1.mp4' : '.mp4'); v.onerror = () => { if (/av1/.test(v.src)) { v.src = VID + n + '.mp4'; v.play().catch(() => { }); } }; v.load(); };
   const play = v => { if (v.src && v.paused) v.play().catch(() => { }); };
-  // очередь: ролик скачивается целиком и только потом включается, поэтому не спотыкается на медленной сети. Срочное идёт вперёд фонового
-  const Q = [], got = {}; let busy = 0, seq = 0;
-  const pump = () => { while (busy < 2 && Q.length) { Q.sort((a, b) => b.hot - a.hot); if (busy && Q[0].hot < 1) return; const q = Q.shift(); busy++; fetch(q.url).then(r => r.ok ? r.blob() : Promise.reject()).then(b => q.done = q.n ? URL.createObjectURL(b) : 1).catch(() => q.done = q.url).then(() => { busy--; q.k(q.done); pump(); }); } };
-  const grab = (n, hot, url) => { let q = got[url || n]; if (!q) { q = got[url || n] = { n: url ? '' : n, url: url || VID + n + (av1 ? '.av1.mp4' : '.mp4'), hot: 0 }; q.p = new Promise(k => q.k = k); Q.push(q); } if (hot) q.hot = ++seq; pump(); return q.p; };
+  // очередь: ролик качается кусками, целиком, и только потом включается, поэтому не спотыкается на медленной сети.
+  // Перед каждым куском пропускаем вперёд то, что человек видит прямо сейчас: фото на экране и кадры второй секции
+  const Q = [], got = {}, CH = 720896, nap = t => new Promise(k => setTimeout(k, t)), imgs = $$('main img'); let going = false, seq = 0, chr = null;
+  const near = e => { const r = e.getBoundingClientRect(), k = innerHeight * .4; return r.width && r.bottom > -k && r.top < innerHeight + k && r.right > 0 && r.left < innerWidth; };
+  const pend = () => !!(chr && chr.api.wait() && near(chr.el)) || imgs.some(e => !e.complete && near(e));
+  const pump = async () => { if (going) return; going = true; let idle = 0;
+    while (Q.length) { Q.sort((a, b) => b.hot - a.hot); const q = Q[0]; let fin = null; if (idle < 12000 && pend()) { idle += 150; await nap(150); continue; } idle = 0;
+      if (q.img) { if (!q.img.complete) { q.img.loading = 'eager'; await new Promise(k => { q.img.addEventListener('load', k, { once: true }); q.img.addEventListener('error', k, { once: true }); setTimeout(k, 15000); }); } fin = 1; }
+      else try { const x = await fetch(q.url, { headers: { Range: `bytes=${q.at}-${q.at + CH - 1}` }, priority: q.hot >= 1 ? 'high' : 'low' }); if (!x.ok) throw 0; const b = await x.blob(); if (x.status === 206) { q.b.push(b); q.at += b.size; if (q.at >= +x.headers.get('content-range').split('/')[1]) fin = URL.createObjectURL(new Blob(q.b, { type: 'video/mp4' })); } else fin = URL.createObjectURL(b); } catch { fin = q.url; }
+      if (fin) { q.done = fin; q.b = null; Q.splice(Q.indexOf(q), 1); q.k(fin); } } going = false; };
+  const add = q => { q.p = new Promise(k => q.k = k); q.hot = 0; Q.push(q); return q; }, early = e => add({ img: e });
+  const grab = (n, hot) => { const q = got[n] ||= add({ url: VID + n + (av1 ? '.av1.mp4' : '.mp4'), at: 0, b: [] }); if (hot) q.hot = ++seq; pump(); return q.p; };
   const put = (v, n, hot, then) => { if (v.dataset.n === n) { if (hot && !v.src) grab(n, 1); return; } v.dataset.n = n; grab(n, hot).then(u => { v.onerror = () => { v.onerror = null; v.src = VID + n + '.mp4'; then(); }; v.src = u; v.load(); then(); }); };
 
   /* 1. первый экран */
@@ -38,7 +46,7 @@
 
   /* 2. пять секунд по кадрам */
   if (!RM) { const sec = $('[data-chrono]'), box = $('.ch-in', sec), cv = $('canvas', sec), h2 = $('h2', sec), li = $$('li', sec), end = $('.ch-end', sec), tw = $('.ch-t', sec); let api = null, p = 0;
-    scene(sec, async () => { const m = await mod('chrono'); api = await m.chrono(cv, A, small); api.st.p = p; return api; }, '160% 0px');
+    scene(sec, async () => { const m = await mod('chrono'); api = await m.chrono(cv, A, small); api.st.p = p; chr = { api, el: sec }; return api; }, '160% 0px');
     const tl = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: box, pin: true, start: 'top top', end: () => '+=' + innerHeight * (small ? 5.4 : 6.6), scrub: .7, invalidateOnRefresh: true, anticipatePin: 1, onUpdate() { } } });
     const S = { p: 0 }; tl.to(S, { p: 1, duration: 100, onUpdate() { p = S.p; if (api) api.st.p = p; } }, 0);
     tl.fromTo($$('.w', h2), { scaleY: LOW }, { scaleY: 1, duration: 4, stagger: .5, ease: 'back.out(2)' }, 0).to(h2, { autoAlpha: 0, duration: 2 }, 8.4);
@@ -56,8 +64,9 @@
   /* видео, которые включаются на подходе */
   $$('[data-lazy]').forEach(v => { if (small && v.dataset.lazy === 'night') v.poster = A + 'night-m.webp'; if (RM) return; vis(v, s => { if (s) loaded.then(() => put(v, v.dataset.lazy + (small && v.dataset.lazy === 'night' ? '-m' : ''), 1, () => v.dataset.on && play(v))); }, '110% 0px'); vis(v, s => { v.dataset.on = s ? 1 : ''; s ? play(v) : v.pause(); }); v.addEventListener('canplay', () => v.dataset.on && play(v)); });
 
-  // пока человек смотрит первые две сцены, остальное тихо подгружается по одному
-  if (!RM && !navigator.connection?.saveData) { const io = new IntersectionObserver(es => { if (!es.some(e => e.isIntersecting)) return; io.disconnect(); loaded.then(() => { const im = n => grab('', 0, A + n + (small ? '-m' : '') + '.webp'); grab(tn(0)); grab(tn(1)); im('grove'); grab('night' + (small ? '-m' : '')); im('winter'); im('sani'); im('moroz'); im('yard'); tf.forEach((f, i) => i > 1 && grab(tn(i))); grab('dawn'); }); }, { rootMargin: '-30% 0px' }); io.observe($('[data-chrono]')); }
+  // пока человек смотрит первые две сцены, остальное тихо подгружается по одному: сначала ближайшее
+  if (!RM && !navigator.connection?.saveData) { let st = false; const fill = () => { if (st) return; st = true; const far = imgs.filter(e => e.loading === 'lazy' && !e.closest('[data-tricks]')); grab(tn(0)); grab(tn(1)); far.slice(0, 2).forEach(early); grab('night' + (small ? '-m' : '')); far.slice(2).forEach(early); grab('dawn'); tf.forEach((f, i) => i > 1 && grab(tn(i))); };
+    vis($('[data-chrono]'), v => { if (v) loaded.then(fill); }, '-30% 0px'); if (!small) loaded.then(() => setTimeout(fill, 2500)); }
 
   /* 4. песок и цены */
   const pr = $('[data-price]'), walk = $('[data-walk]'), sum = $('[data-sum]'), one = $('[data-one]'); let who = 0, ni = 2, sd = null, shown = 0, seenP = false; const P = window.PRICE;
